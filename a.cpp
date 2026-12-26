@@ -670,7 +670,7 @@ public:
 };
 
 // clang-format off
-// g++ a.cpp -std=gnu++23 -H -Wall -Wextra -I ../lib/ac-library-master -I ../lib/ -D USE_PRECOMPILE -O2
+// g++ a.cpp -std=gnu++23 -Wall -Wextra -I ../lib/ac-library-master -I ../lib/ -D USE_PRECOMPILE -O2
 // clang-format on
 
 int main(void) {
