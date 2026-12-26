@@ -1110,6 +1110,13 @@ private:
 };
 } // namespace myseg
 
+template <typename T> vector<T> input_vector(int N) {
+  vector<T> a;
+  a.reserve(N);
+  rep(i, N) a.push_back(input_impl<T>());
+  return a;
+}
+
 // clang-format off
 // g++ a.cpp -std=gnu++23 -Wall -Wextra -I ../lib/ac-library-master -I ../lib/ -D USE_PRECOMPILE -O2
 // clang-format on
