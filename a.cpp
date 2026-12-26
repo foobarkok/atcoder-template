@@ -670,6 +670,12 @@ public:
   const_iterator end() const { return data.end(); }
 };
 
+/*
+ * 参考にしたやつ：
+ * https://note.com/tau0529/n/n13e235ed7303?app_launch=false
+ *
+ * mysegの実装はだいたいAI
+ */
 namespace myseg {
 template <typename T> constexpr T zero() { return 0; }
 template <typename T> constexpr T one() { return 1; }
