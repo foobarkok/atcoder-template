@@ -1,10 +1,13 @@
 // https://github.com/foobarkok/atcoder-template
 
+#ifdef USE_PRECOMPILE
+#include "all.hpp"
+#else
 #include <atcoder/all>
 #include <bits/stdc++.h>
 #include <ext/pb_ds/assoc_container.hpp>
 #include <ext/pb_ds/tree_policy.hpp>
-#include <string>
+#endif
 
 using ll = long long;
 using ull = unsigned long long;
@@ -666,7 +669,9 @@ public:
   const_iterator end() const { return data.end(); }
 };
 
-// g++ a.cpp -I ../lib/ac-library-master
+// clang-format off
+// g++ a.cpp -std=gnu++23 -H -Wall -Wextra -I ../lib/ac-library-master -I ../lib/ -D USE_PRECOMPILE -O2
+// clang-format on
 
 int main(void) {
   cin.tie(nullptr);
