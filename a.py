@@ -1,3 +1,4 @@
+# https://github.com/foobarkok/atcoder-template
 # python3 a.py
 # pypy -X int_max_str_digits=0 a.py
 

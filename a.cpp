@@ -1,4 +1,5 @@
-// g++ a.cpp -I ../lib/ac-library-master
+// https://github.com/foobarkok/atcoder-template
+
 #include <atcoder/all>
 #include <bits/stdc++.h>
 #include <ext/pb_ds/assoc_container.hpp>
@@ -664,6 +665,8 @@ public:
 
   const_iterator end() const { return data.end(); }
 };
+
+// g++ a.cpp -I ../lib/ac-library-master
 
 int main(void) {
   cin.tie(nullptr);
