@@ -1,5 +1,6 @@
 // https://github.com/foobarkok/atcoder-template
 
+#include <limits>
 #ifdef USE_PRECOMPILE
 #include "all.hpp"
 #else
@@ -669,9 +670,451 @@ public:
   const_iterator end() const { return data.end(); }
 };
 
+namespace myseg {
+template <typename T> constexpr T zero() { return 0; }
+template <typename T> constexpr T one() { return 1; }
+template <typename T> constexpr T return_sum(T x, T y) { return x + y; }
+template <typename T> constexpr T return_mul(T x, T y) { return x * y; }
+template <typename T> constexpr T return_and(T x, T y) { return x & y; }
+template <typename T> constexpr T return_or(T x, T y) { return x | y; }
+template <typename T> constexpr T return_xor(T x, T y) { return x ^ y; }
+template <typename T> constexpr T return_min_op(T x, T y) { return min(x, y); }
+template <typename T> constexpr T return_max_op(T x, T y) { return max(x, y); }
+template <typename T> constexpr T return_gcd(T x, T y) { return gcd(x, y); }
+template <typename T> constexpr T return_lcm(T x, T y) { return lcm(x, y); }
+template <typename T> constexpr T and_e() { return ~T(0); }
+template <typename T> constexpr T return_min() {
+  return numeric_limits<T>::lowest();
+}
+template <typename T> constexpr T return_max() {
+  return numeric_limits<T>::max();
+}
+
+template <typename T> using sumtree = segtree<T, return_sum<T>, zero<T>>;
+template <typename T> using multree = segtree<T, return_mul<T>, one<T>>;
+template <typename T>
+using mintree = segtree<T, return_min_op<T>, return_max<T>>;
+template <typename T>
+using maxtree = segtree<T, return_max_op<T>, return_min<T>>;
+template <typename T> using gcdtree = segtree<T, return_gcd<T>, zero<T>>;
+template <typename T> using lcmtree = segtree<T, return_lcm<T>, one<T>>;
+template <typename T> using andtree = segtree<T, return_and<T>, and_e<T>>;
+template <typename T> using ortree = segtree<T, return_or<T>, zero<T>>;
+template <typename T> using xortree = segtree<T, return_xor<T>, zero<T>>;
+
+template <typename T> struct aff_op {
+  T a = 1;
+  T b = 0;
+  constexpr bool operator==(const aff_op &) const = default;
+};
+template <typename T> constexpr aff_op<T> aff_id() { return {1, 0}; }
+template <typename T> constexpr aff_op<T> aff_set(T v) { return {0, v}; }
+template <typename T> constexpr aff_op<T> aff_add(T v) { return {1, v}; }
+template <typename T> constexpr aff_op<T> aff_mul(T v) { return {v, 0}; }
+template <typename T> constexpr aff_op<T> aff_make(T a, T b) { return {a, b}; }
+template <typename T>
+constexpr aff_op<T> aff_compose(aff_op<T> g, aff_op<T> f) {
+  return {g.a * f.a, g.a * f.b + g.b};
+}
+
+template <typename T> struct upd_op {
+  bool has = false;
+  T val = 0;
+  constexpr bool operator==(const upd_op &) const = default;
+};
+template <typename T> constexpr upd_op<T> upd_id() { return {false, 0}; }
+template <typename T>
+constexpr upd_op<T> upd_compose(upd_op<T> g, upd_op<T> f) {
+  return g.has ? g : f;
+}
+
+template <typename T> struct minmax_s {
+  T mn, mx;
+  bool empty;
+  constexpr bool operator==(const minmax_s &) const = default;
+};
+template <typename T> constexpr minmax_s<T> minmax_e() {
+  return {numeric_limits<T>::max(), numeric_limits<T>::lowest(), true};
+}
+template <typename T>
+constexpr minmax_s<T> minmax_op(minmax_s<T> l, minmax_s<T> r) {
+  if (l.empty)
+    return r;
+  if (r.empty)
+    return l;
+  return {min(l.mn, r.mn), max(l.mx, r.mx), false};
+}
+template <typename T>
+using minmaxtree_base = segtree<minmax_s<T>, minmax_op<T>, minmax_e<T>>;
+template <typename T> struct minmaxtree : minmaxtree_base<T> {
+  using Base = minmaxtree_base<T>;
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, x, false}); }
+  T get(int p) const { return Base::get(p).mn; }
+  pair<T, T> prod(int l, int r) const {
+    auto res = Base::prod(l, r);
+    return {res.mn, res.mx};
+  }
+};
+
+template <typename T> struct idx_s {
+  T val;
+  int idx;
+  constexpr bool operator==(const idx_s &) const = default;
+};
+template <typename T> constexpr idx_s<T> minidx_e() {
+  return {numeric_limits<T>::max(), -1};
+}
+template <typename T> constexpr idx_s<T> minidx_op(idx_s<T> l, idx_s<T> r) {
+  if (l.idx == -1)
+    return r;
+  if (r.idx == -1)
+    return l;
+  return (l.val <= r.val) ? l : r;
+}
+template <typename T>
+using minidxtree_base = segtree<idx_s<T>, minidx_op<T>, minidx_e<T>>;
+template <typename T> struct minidxtree : minidxtree_base<T> {
+  using Base = minidxtree_base<T>;
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, p}); }
+  T get(int p) const { return Base::get(p).val; }
+  pair<T, int> prod(int l, int r) const {
+    auto res = Base::prod(l, r);
+    return {res.val, res.idx};
+  }
+};
+
+template <typename T> constexpr idx_s<T> maxidx_e() {
+  return {numeric_limits<T>::lowest(), -1};
+}
+template <typename T> constexpr idx_s<T> maxidx_op(idx_s<T> l, idx_s<T> r) {
+  if (l.idx == -1)
+    return r;
+  if (r.idx == -1)
+    return l;
+  return (l.val >= r.val) ? l : r;
+}
+template <typename T>
+using maxidxtree_base = segtree<idx_s<T>, maxidx_op<T>, maxidx_e<T>>;
+template <typename T> struct maxidxtree : maxidxtree_base<T> {
+  using Base = maxidxtree_base<T>;
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, p}); }
+  T get(int p) const { return Base::get(p).val; }
+  pair<T, int> prod(int l, int r) const {
+    auto res = Base::prod(l, r);
+    return {res.val, res.idx};
+  }
+};
+
+template <typename T> struct minmaxidx_s {
+  idx_s<T> mn, mx;
+  bool empty;
+  constexpr bool operator==(const minmaxidx_s &) const = default;
+};
+template <typename T> constexpr minmaxidx_s<T> minmaxidx_e() {
+  return {
+      {numeric_limits<T>::max(), -1}, {numeric_limits<T>::lowest(), -1}, true};
+}
+template <typename T>
+constexpr minmaxidx_s<T> minmaxidx_op(minmaxidx_s<T> l, minmaxidx_s<T> r) {
+  if (l.empty)
+    return r;
+  if (r.empty)
+    return l;
+  return {minidx_op(l.mn, r.mn), maxidx_op(l.mx, r.mx), false};
+}
+template <typename T>
+using minmaxidxtree_base =
+    segtree<minmaxidx_s<T>, minmaxidx_op<T>, minmaxidx_e<T>>;
+template <typename T> struct minmaxidxtree : minmaxidxtree_base<T> {
+  using Base = minmaxidxtree_base<T>;
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {{x, p}, {x, p}, false}); }
+  T get(int p) const { return Base::get(p).mn.val; }
+  pair<pair<T, int>, pair<T, int>> prod(int l, int r) const {
+    auto res = Base::prod(l, r);
+    return {{res.mn.val, res.mn.idx}, {res.mx.val, res.mx.idx}};
+  }
+};
+
+template <typename T> constexpr T min_e() { return numeric_limits<T>::max(); }
+template <typename T> constexpr T addmin_map(T f, T x) {
+  return x == min_e<T>() ? min_e<T>() : x + f;
+}
+template <typename T>
+using addmintree = lazy_segtree<T, return_min_op<T>, min_e<T>, T, addmin_map<T>,
+                                return_sum<T>, zero<T>>;
+
+template <typename T> constexpr T updmin_map(upd_op<T> f, T x) {
+  return f.has ? f.val : x;
+}
+template <typename T>
+using updmintree_base = lazy_segtree<T, return_min_op<T>, min_e<T>, upd_op<T>,
+                                     updmin_map<T>, upd_compose<T>, upd_id<T>>;
+template <typename T> struct updmintree : updmintree_base<T> {
+  using Base = updmintree_base<T>;
+  using Base::apply;
+  using Base::Base;
+  void apply(int p, T v) { Base::apply(p, {true, v}); }
+  void apply(int l, int r, T v) { Base::apply(l, r, {true, v}); }
+};
+
+template <typename T> constexpr T max_e() {
+  return numeric_limits<T>::lowest();
+}
+template <typename T> constexpr T addmax_map(T f, T x) {
+  return x == max_e<T>() ? max_e<T>() : x + f;
+}
+template <typename T>
+using addmaxtree = lazy_segtree<T, return_max_op<T>, max_e<T>, T, addmax_map<T>,
+                                return_sum<T>, zero<T>>;
+
+template <typename T> constexpr T updmax_map(upd_op<T> f, T x) {
+  return f.has ? f.val : x;
+}
+template <typename T>
+using updmaxtree_base = lazy_segtree<T, return_max_op<T>, max_e<T>, upd_op<T>,
+                                     updmax_map<T>, upd_compose<T>, upd_id<T>>;
+template <typename T> struct updmaxtree : updmaxtree_base<T> {
+  using Base = updmaxtree_base<T>;
+  using Base::apply;
+  using Base::Base;
+  void apply(int p, T v) { Base::apply(p, {true, v}); }
+  void apply(int l, int r, T v) { Base::apply(l, r, {true, v}); }
+};
+
+template <typename T> struct sum_s {
+  T sum;
+  int len;
+  constexpr bool operator==(const sum_s &) const = default;
+};
+template <typename T> constexpr sum_s<T> sum_e() { return {0, 0}; }
+template <typename T> constexpr sum_s<T> sum_op(sum_s<T> l, sum_s<T> r) {
+  return {l.sum + r.sum, l.len + r.len};
+}
+template <typename T> constexpr sum_s<T> addsum_map(T f, sum_s<T> x) {
+  return {x.sum + f * x.len, x.len};
+}
+template <typename T>
+using addsumtree_base = lazy_segtree<sum_s<T>, sum_op<T>, sum_e<T>, T,
+                                     addsum_map<T>, return_sum<T>, zero<T>>;
+template <typename T> struct addsumtree : addsumtree_base<T> {
+  using Base = addsumtree_base<T>;
+  explicit addsumtree(int n = 0) : Base(vector<sum_s<T>>(n, {0, 1})) {}
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, 1}); }
+  T get(int p) { return Base::get(p).sum; }
+  T prod(int l, int r) { return Base::prod(l, r).sum; }
+};
+
+template <typename T> constexpr sum_s<T> updsum_map(upd_op<T> f, sum_s<T> x) {
+  return f.has ? sum_s<T>{f.val * x.len, x.len} : x;
+}
+template <typename T>
+using updsumtree_base = lazy_segtree<sum_s<T>, sum_op<T>, sum_e<T>, upd_op<T>,
+                                     updsum_map<T>, upd_compose<T>, upd_id<T>>;
+template <typename T> struct updsumtree : updsumtree_base<T> {
+  using Base = updsumtree_base<T>;
+  explicit updsumtree(int n = 0) : Base(vector<sum_s<T>>(n, {0, 1})) {}
+  using Base::apply;
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, 1}); }
+  T get(int p) { return Base::get(p).sum; }
+  T prod(int l, int r) { return Base::prod(l, r).sum; }
+  void apply(int p, T v) { Base::apply(p, {true, v}); }
+  void apply(int l, int r, T v) { Base::apply(l, r, {true, v}); }
+};
+
+template <typename T> constexpr sum_s<T> affsum_map(aff_op<T> f, sum_s<T> x) {
+  return {f.a * x.sum + f.b * x.len, x.len};
+}
+template <typename T>
+using affsumtree_base = lazy_segtree<sum_s<T>, sum_op<T>, sum_e<T>, aff_op<T>,
+                                     affsum_map<T>, aff_compose<T>, aff_id<T>>;
+template <typename T> struct affsumtree : affsumtree_base<T> {
+  using Base = affsumtree_base<T>;
+  explicit affsumtree(int n = 0) : Base(vector<sum_s<T>>(n, {0, 1})) {}
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, 1}); }
+  T get(int p) { return Base::get(p).sum; }
+  T prod(int l, int r) { return Base::prod(l, r).sum; }
+  void apply_set(int l, int r, T v) { Base::apply(l, r, aff_set(v)); }
+  void apply_add(int l, int r, T v) { Base::apply(l, r, aff_add(v)); }
+  void apply_mul(int l, int r, T v) { Base::apply(l, r, aff_mul(v)); }
+  void apply_aff(int l, int r, T a, T b) { Base::apply(l, r, aff_make(a, b)); }
+};
+
+template <typename Mint> using addsummodtree = addsumtree<Mint>;
+template <typename Mint> using updsummodtree = updsumtree<Mint>;
+template <typename Mint> using affsummodtree = affsumtree<Mint>;
+
+template <typename T> struct sq_s {
+  T sum, sq;
+  int len;
+  constexpr bool operator==(const sq_s &) const = default;
+};
+template <typename T> constexpr sq_s<T> sq_e() { return {0, 0, 0}; }
+template <typename T> constexpr sq_s<T> sq_op(sq_s<T> l, sq_s<T> r) {
+  return {l.sum + r.sum, l.sq + r.sq, l.len + r.len};
+}
+template <typename T> constexpr sq_s<T> addsq_map(T f, sq_s<T> x) {
+  return {x.sum + f * x.len, x.sq + 2 * f * x.sum + f * f * x.len, x.len};
+}
+template <typename T>
+using addsqtree_base = lazy_segtree<sq_s<T>, sq_op<T>, sq_e<T>, T, addsq_map<T>,
+                                    return_sum<T>, zero<T>>;
+template <typename T> struct addsqtree : addsqtree_base<T> {
+  using Base = addsqtree_base<T>;
+  explicit addsqtree(int n = 0) : Base(vector<sq_s<T>>(n, {0, 0, 1})) {}
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, x * x, 1}); }
+  T get(int p) { return Base::get(p).sum; }
+  T prod(int l, int r) { return Base::prod(l, r).sq; }
+  T prod_sum(int l, int r) { return Base::prod(l, r).sum; }
+};
+
+template <typename T> constexpr sq_s<T> updsq_map(upd_op<T> f, sq_s<T> x) {
+  return f.has ? sq_s<T>{f.val * x.len, f.val * f.val * x.len, x.len} : x;
+}
+template <typename T>
+using updsqtree_base = lazy_segtree<sq_s<T>, sq_op<T>, sq_e<T>, upd_op<T>,
+                                    updsq_map<T>, upd_compose<T>, upd_id<T>>;
+template <typename T> struct updsqtree : updsqtree_base<T> {
+  using Base = updsqtree_base<T>;
+  explicit updsqtree(int n = 0) : Base(vector<sq_s<T>>(n, {0, 0, 1})) {}
+  using Base::apply;
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, x * x, 1}); }
+  T get(int p) { return Base::get(p).sum; }
+  T prod(int l, int r) { return Base::prod(l, r).sq; }
+  T prod_sum(int l, int r) { return Base::prod(l, r).sum; }
+  void apply(int p, T v) { Base::apply(p, {true, v}); }
+  void apply(int l, int r, T v) { Base::apply(l, r, {true, v}); }
+};
+
+template <typename T> constexpr sq_s<T> affsq_map(aff_op<T> f, sq_s<T> x) {
+  return {f.a * x.sum + f.b * x.len,
+          f.a * f.a * x.sq + 2 * f.a * f.b * x.sum + f.b * f.b * x.len, x.len};
+}
+template <typename T>
+using affsqtree_base = lazy_segtree<sq_s<T>, sq_op<T>, sq_e<T>, aff_op<T>,
+                                    affsq_map<T>, aff_compose<T>, aff_id<T>>;
+template <typename T> struct affsqtree : affsqtree_base<T> {
+  using Base = affsqtree_base<T>;
+  explicit affsqtree(int n = 0) : Base(vector<sq_s<T>>(n, {0, 0, 1})) {}
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, x * x, 1}); }
+  T get(int p) { return Base::get(p).sum; }
+  T prod(int l, int r) { return Base::prod(l, r).sq; }
+  T prod_sum(int l, int r) { return Base::prod(l, r).sum; }
+  void apply_set(int l, int r, T v) { Base::apply(l, r, aff_set(v)); }
+  void apply_add(int l, int r, T v) { Base::apply(l, r, aff_add(v)); }
+  void apply_mul(int l, int r, T v) { Base::apply(l, r, aff_mul(v)); }
+  void apply_aff(int l, int r, T a, T b) { Base::apply(l, r, aff_make(a, b)); }
+};
+
+template <typename T>
+constexpr minmax_s<T> affminmax_map(aff_op<T> f, minmax_s<T> x) {
+  if (x.empty)
+    return x;
+  T v1 = f.a * x.mn + f.b;
+  T v2 = f.a * x.mx + f.b;
+  return {min(v1, v2), max(v1, v2), false};
+}
+template <typename T>
+using affminmaxtree_base =
+    lazy_segtree<minmax_s<T>, minmax_op<T>, minmax_e<T>, aff_op<T>,
+                 affminmax_map<T>, aff_compose<T>, aff_id<T>>;
+template <typename T> struct affminmaxtree : affminmaxtree_base<T> {
+  using Base = affminmaxtree_base<T>;
+  explicit affminmaxtree(int n = 0)
+      : Base(vector<minmax_s<T>>(n, {0, 0, false})) {}
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {x, x, false}); }
+  T get(int p) { return Base::get(p).mn; }
+  pair<T, T> prod(int l, int r) {
+    auto res = Base::prod(l, r);
+    return {res.mn, res.mx};
+  }
+  void apply_set(int l, int r, T v) { Base::apply(l, r, aff_set(v)); }
+  void apply_add(int l, int r, T v) { Base::apply(l, r, aff_add(v)); }
+  void apply_mul(int l, int r, T v) { Base::apply(l, r, aff_mul(v)); }
+  void apply_aff(int l, int r, T a, T b) { Base::apply(l, r, aff_make(a, b)); }
+};
+
+template <typename T> struct all_s {
+  idx_s<T> mn, mx;
+  T sum;
+  int len;
+  int l_idx;
+  bool empty;
+  constexpr bool operator==(const all_s &) const = default;
+};
+template <typename T> constexpr all_s<T> all_e() {
+  return {{numeric_limits<T>::max(), -1},
+          {numeric_limits<T>::lowest(), -1},
+          0,
+          0,
+          -1,
+          true};
+}
+template <typename T> constexpr all_s<T> all_op(all_s<T> l, all_s<T> r) {
+  if (l.empty)
+    return r;
+  if (r.empty)
+    return l;
+  return {minidx_op(l.mn, r.mn),
+          maxidx_op(l.mx, r.mx),
+          l.sum + r.sum,
+          l.len + r.len,
+          l.l_idx,
+          false};
+}
+template <typename T> constexpr all_s<T> all_map(aff_op<T> f, all_s<T> x) {
+  if (x.empty)
+    return x;
+  if (f.a == 0) {
+    idx_s<T> v{f.b, x.l_idx};
+    return {v, v, f.b * x.len, x.len, x.l_idx, false};
+  }
+  idx_s<T> mn{f.a * x.mn.val + f.b, x.mn.idx};
+  idx_s<T> mx{f.a * x.mx.val + f.b, x.mx.idx};
+  if (f.a < 0)
+    swap(mn, mx);
+  return {mn, mx, f.a * x.sum + f.b * x.len, x.len, x.l_idx, false};
+}
+template <typename T>
+using alltree_base = lazy_segtree<all_s<T>, all_op<T>, all_e<T>, aff_op<T>,
+                                  all_map<T>, aff_compose<T>, aff_id<T>>;
+template <typename T> struct alltree : alltree_base<T> {
+  using Base = alltree_base<T>;
+  explicit alltree(int n = 0) : Base(make_init(n)) {}
+  using Base::Base;
+  void set(int p, T x) { Base::set(p, {{x, p}, {x, p}, x, 1, p, false}); }
+  T get(int p) { return Base::get(p).sum; }
+  void apply_set(int l, int r, T v) { Base::apply(l, r, aff_set(v)); }
+  void apply_add(int l, int r, T v) { Base::apply(l, r, aff_add(v)); }
+  void apply_mul(int l, int r, T v) { Base::apply(l, r, aff_mul(v)); }
+  void apply_aff(int l, int r, T a, T b) { Base::apply(l, r, aff_make(a, b)); }
+
+private:
+  static vector<all_s<T>> make_init(int n) {
+    vector<all_s<T>> v(n);
+    for (int i = 0; i < n; ++i) {
+      v[i] = {{0, i}, {0, i}, 0, 1, i, false};
+    }
+    return v;
+  }
+};
+} // namespace myseg
+
 // clang-format off
 // g++ a.cpp -std=gnu++23 -Wall -Wextra -I ../lib/ac-library-master -I ../lib/ -D USE_PRECOMPILE -O2
 // clang-format on
+
+using mint = modint998244353;
 
 int main(void) {
   cin.tie(nullptr);
