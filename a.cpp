@@ -951,11 +951,6 @@ template <typename T> struct affsumtree : affsumtree_base<T> {
   void apply_mul(int l, int r, T v) { Base::apply(l, r, aff_mul(v)); }
   void apply_aff(int l, int r, T a, T b) { Base::apply(l, r, aff_make(a, b)); }
 };
-
-template <typename Mint> using addsummodtree = addsumtree<Mint>;
-template <typename Mint> using updsummodtree = updsumtree<Mint>;
-template <typename Mint> using affsummodtree = affsumtree<Mint>;
-
 template <typename T> struct sq_s {
   T sum, sq;
   int len;
