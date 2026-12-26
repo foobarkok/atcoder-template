@@ -1,6 +1,5 @@
 // https://github.com/foobarkok/atcoder-template
 
-#include <limits>
 #ifdef USE_PRECOMPILE
 #include "all.hpp"
 #else
