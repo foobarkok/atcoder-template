@@ -1208,61 +1208,6 @@ public:
     reverse(path.begin(), path.end());
     return true;
   }
-
-  /*
-   * pを起点とした非再帰DFS（通った辺の数を記録）
-   * 未到達は -1
-   */
-  vector<T> dfs(const T p) const {
-    vector<T> depth(n, -1);
-    stack<T> st;
-    depth[p] = 0;
-    st.push(p);
-    while (!st.empty()) {
-      const T v = st.top();
-      st.pop();
-      for (const auto vv : edges[v]) {
-        if (depth[vv] == -1) {
-          depth[vv] = depth[v] + 1;
-          st.push(vv);
-        }
-      }
-    }
-    return depth;
-  }
-
-  /*
-   * p から goal までの経路を1つ探索し path に格納（非再帰DFS）
-   * 到達できたら true、不可なら false（path は空）
-   */
-  bool dfs_path(const T p, const T goal, vector<T> &path) const {
-    path.clear();
-    vector<T> prev(n, -1);
-    vector<bool> visited(n, false);
-    stack<T> st;
-    visited[p] = true;
-    st.push(p);
-    while (!st.empty()) {
-      const T v = st.top();
-      st.pop();
-      if (v == goal)
-        break;
-      for (const auto vv : edges[v]) {
-        if (!visited[vv]) {
-          visited[vv] = true;
-          prev[vv] = v;
-          st.push(vv);
-        }
-      }
-    }
-    if (!visited[goal])
-      return false;
-    for (T cur = goal; cur != -1; cur = prev[cur]) {
-      path.push_back(cur);
-    }
-    reverse(path.begin(), path.end());
-    return true;
-  }
 };
 
 template <typename T = int>
