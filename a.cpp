@@ -1111,6 +1111,358 @@ private:
 };
 } // namespace myseg
 
+template <typename T = int> struct DirectedIndexSetGraph {
+public:
+  T n; // 頂点の数
+  vector<set<T>> edges;
+
+  DirectedIndexSetGraph(const T n_) : n(n_), edges(n_) {}
+
+  // N頂点M辺の有向グラフを標準入力から作成
+  static DirectedIndexSetGraph build_from_input(const T N, const int M,
+                                                const T start_index = (T)1) {
+    DirectedIndexSetGraph<T> g(N);
+    rep(i, M) {
+      const T A = input();
+      const T B = input();
+      g.add_edge(A - start_index, B - start_index);
+    }
+    return g;
+  }
+
+  // 辺 u→v を追加
+  void add_edge(const T u, const T v) { edges[u].insert(v); }
+  // 辺 u→v を削除
+  void erase_edge(const T u, const T v) { edges[u].erase(v); }
+
+  /*
+   * pを起点としたすべての頂点に対する最短距離(辺の個数)を求める（非再帰BFS）
+   * 到達不可な点は -1
+   */
+  vector<T> bfs(const T p) const {
+    vector<T> vs, next_vs;
+    vs.push_back(p);
+    T k = 0;
+    vector<T> distance(n, -1);
+    distance[p] = 0;
+    while (!vs.empty()) {
+      k++;
+      for (const auto v : vs) {
+        for (const auto vv : edges[v]) {
+          if (distance[vv] < 0) {
+            next_vs.push_back(vv);
+            distance[vv] = k;
+          }
+        }
+      }
+      swap(vs, next_vs);
+      next_vs.clear();
+    }
+    return distance;
+  }
+
+  /*
+   * p から goal までの最短経路（辺数最小）を path に格納（非再帰BFS）
+   * 到達できたら true、不可なら false（path は空）
+   */
+  bool bfs_path(const T p, const T goal, vector<T> &path) const {
+    path.clear();
+    vector<T> prev(n, -1);
+    vector<bool> visited(n, false);
+    queue<T> q;
+    visited[p] = true;
+    q.push(p);
+    while (!q.empty()) {
+      const T v = q.front();
+      q.pop();
+      if (v == goal)
+        break;
+      for (const auto vv : edges[v]) {
+        if (!visited[vv]) {
+          visited[vv] = true;
+          prev[vv] = v;
+          q.push(vv);
+        }
+      }
+    }
+    if (!visited[goal])
+      return false;
+    for (T cur = goal; cur != -1; cur = prev[cur]) {
+      path.push_back(cur);
+    }
+    reverse(path.begin(), path.end());
+    return true;
+  }
+
+  /*
+   * pを起点とした非再帰DFS（通った辺の数を記録）
+   * 未到達は -1
+   */
+  vector<T> dfs(const T p) const {
+    vector<T> depth(n, -1);
+    stack<T> st;
+    depth[p] = 0;
+    st.push(p);
+    while (!st.empty()) {
+      const T v = st.top();
+      st.pop();
+      for (const auto vv : edges[v]) {
+        if (depth[vv] == -1) {
+          depth[vv] = depth[v] + 1;
+          st.push(vv);
+        }
+      }
+    }
+    return depth;
+  }
+
+  /*
+   * p から goal までの経路を1つ探索し path に格納（非再帰DFS）
+   * 到達できたら true、不可なら false（path は空）
+   */
+  bool dfs_path(const T p, const T goal, vector<T> &path) const {
+    path.clear();
+    vector<T> prev(n, -1);
+    vector<bool> visited(n, false);
+    stack<T> st;
+    visited[p] = true;
+    st.push(p);
+    while (!st.empty()) {
+      const T v = st.top();
+      st.pop();
+      if (v == goal)
+        break;
+      for (const auto vv : edges[v]) {
+        if (!visited[vv]) {
+          visited[vv] = true;
+          prev[vv] = v;
+          st.push(vv);
+        }
+      }
+    }
+    if (!visited[goal])
+      return false;
+    for (T cur = goal; cur != -1; cur = prev[cur]) {
+      path.push_back(cur);
+    }
+    reverse(path.begin(), path.end());
+    return true;
+  }
+};
+
+template <typename T = int>
+struct UndirectedIndexSetGraph : DirectedIndexSetGraph<T> {
+public:
+  using DirectedIndexSetGraph<T>::DirectedIndexSetGraph;
+
+  // N頂点M辺の無向グラフを標準入力から作成
+  static UndirectedIndexSetGraph build_from_input(const T N, const int M,
+                                                  const T start_index = (T)1) {
+    UndirectedIndexSetGraph<T> g(N);
+    rep(i, M) {
+      const T A = input();
+      const T B = input();
+      g.add_edge(A - start_index, B - start_index);
+    }
+    return g;
+  }
+
+  void add_edge(const T u, const T v) {
+    DirectedIndexSetGraph<T>::add_edge(u, v);
+    DirectedIndexSetGraph<T>::add_edge(v, u);
+  }
+  void erase_edge(const T u, const T v) {
+    DirectedIndexSetGraph<T>::erase_edge(u, v);
+    DirectedIndexSetGraph<T>::erase_edge(v, u);
+  }
+};
+
+template <typename T = int, typename Cost = ll> struct CostedDirectedGraph {
+public:
+  static constexpr Cost INF = numeric_limits<Cost>::max() / 4;
+
+  T n; // 頂点の数
+  vector<map<T, Cost>> edges;
+
+  CostedDirectedGraph(const T n_) : n(n_), edges(n_) {}
+
+  // N頂点M辺のコスト付き有向グラフを標準入力から作成
+  static CostedDirectedGraph build_from_input(const T N, const int M,
+                                              const T start_index = (T)1) {
+    CostedDirectedGraph<T, Cost> g(N);
+    rep(i, M) {
+      const T A = input();
+      const T B = input();
+      const Cost C = input();
+      g.add_edge(A - start_index, B - start_index, C);
+    }
+    return g;
+  }
+
+  // 辺 u→v (コスト c) を追加（既にある場合は小さい方を採用）
+  void add_edge(const T u, const T v, const Cost c) {
+    auto it = edges[u].find(v);
+    if (it == edges[u].end()) {
+      edges[u][v] = c;
+    } else if (c < it->second) {
+      it->second = c;
+    }
+  }
+
+  // 辺 u→v を削除
+  // 重複してそこに貼られてたら全部まとめて消されるため注意
+  void erase_edge(const T u, const T v) { edges[u].erase(v); }
+
+  /*
+   * pを起点とした非再帰DFS（通った辺の数を記録）
+   * 未到達は -1
+   */
+  vector<T> dfs(const T p) const {
+    vector<T> depth(n, -1);
+    stack<T> st;
+    depth[p] = 0;
+    st.push(p);
+    while (!st.empty()) {
+      const T v = st.top();
+      st.pop();
+      for (const auto &[to, cost] : edges[v]) {
+        if (depth[to] == -1) {
+          depth[to] = depth[v] + 1;
+          st.push(to);
+        }
+      }
+    }
+    return depth;
+  }
+
+  /*
+   * p から goal までの経路を1つ探索し path に格納（非再帰DFS）
+   * 到達できたら true、不可なら false（path は空）
+   */
+  bool dfs_path(const T p, const T goal, vector<T> &path) const {
+    path.clear();
+    vector<T> prev(n, -1);
+    vector<bool> visited(n, false);
+    stack<T> st;
+    visited[p] = true;
+    st.push(p);
+    while (!st.empty()) {
+      const T v = st.top();
+      st.pop();
+      if (v == goal)
+        break;
+      for (const auto &[to, cost] : edges[v]) {
+        if (!visited[to]) {
+          visited[to] = true;
+          prev[to] = v;
+          st.push(to);
+        }
+      }
+    }
+    if (!visited[goal])
+      return false;
+    for (T cur = goal; cur != -1; cur = prev[cur]) {
+      path.push_back(cur);
+    }
+    reverse(path.begin(), path.end());
+    return true;
+  }
+
+  /*
+   * pを起点としたすべての頂点に対する最短距離を求める（ダイクストラ法）
+   * 到達不可な点は INF
+   */
+  vector<Cost> dijkstra(const T p) const {
+    vector<Cost> dist(n, INF);
+    using P = pair<Cost, T>;
+    priority_queue<P, vector<P>, greater<P>> pq;
+    dist[p] = 0;
+    pq.push({0, p});
+    while (!pq.empty()) {
+      const auto [d, v] = pq.top();
+      pq.pop();
+      if (dist[v] < d)
+        continue;
+      for (const auto &[to, cost] : edges[v]) {
+        if (dist[to] > d + cost) {
+          dist[to] = d + cost;
+          pq.push({dist[to], to});
+        }
+      }
+    }
+    return dist;
+  }
+
+  /*
+   * p から goal までの最短経路を path に格納（ダイクストラ法）
+   * 到達できたら true、不可なら false（path は空）
+   * 返り値で距離も欲しい場合は dijkstra_path_with_dist 等に拡張可能
+   */
+  bool dijkstra_path(const T p, const T goal, vector<T> &path) const {
+    path.clear();
+    vector<Cost> dist(n, INF);
+    vector<T> prev(n, -1);
+    using P = pair<Cost, T>;
+    priority_queue<P, vector<P>, greater<P>> pq;
+    dist[p] = 0;
+    pq.push({0, p});
+    while (!pq.empty()) {
+      const auto [d, v] = pq.top();
+      pq.pop();
+      if (dist[v] < d)
+        continue;
+      if (v == goal)
+        break;
+      for (const auto &[to, cost] : edges[v]) {
+        if (dist[to] > d + cost) {
+          dist[to] = d + cost;
+          prev[to] = v;
+          pq.push({dist[to], to});
+        }
+      }
+    }
+    if (dist[goal] == INF)
+      return false;
+    for (T cur = goal; cur != -1; cur = prev[cur]) {
+      path.push_back(cur);
+    }
+    reverse(path.begin(), path.end());
+    return true;
+  }
+};
+
+template <typename T = int, typename Cost = ll>
+struct CostedUndirectedGraph : CostedDirectedGraph<T, Cost> {
+public:
+  using CostedDirectedGraph<T, Cost>::CostedDirectedGraph;
+
+  // N頂点M辺のコスト付き無向グラフを標準入力から作成
+  static CostedUndirectedGraph build_from_input(const T N, const int M,
+                                                const T start_index = (T)1) {
+    CostedUndirectedGraph<T, Cost> g(N);
+    rep(i, M) {
+      const T A = input();
+      const T B = input();
+      const Cost C = input();
+      g.add_edge(A - start_index, B - start_index, C);
+    }
+    return g;
+  }
+
+  // 辺 u→v (コスト c) を追加（既にある場合は小さい方を採用）
+  void add_edge(const T u, const T v, const Cost c) {
+    CostedDirectedGraph<T, Cost>::add_edge(u, v, c);
+    CostedDirectedGraph<T, Cost>::add_edge(v, u, c);
+  }
+
+  // 辺 u→v を削除
+  // 重複してそこに貼られてたら全部まとめて消されるため注意
+  void erase_edge(const T u, const T v) {
+    CostedDirectedGraph<T, Cost>::erase_edge(u, v);
+    CostedDirectedGraph<T, Cost>::erase_edge(v, u);
+  }
+};
+
 template <typename T> vector<T> input_vector(int N) {
   vector<T> a;
   a.reserve(N);
