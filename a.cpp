@@ -16,11 +16,26 @@ using ulll = unsigned __int128;
 using namespace std;
 using namespace atcoder;
 
+#define endn ('\n')
+
 #define rep(i, n) for (int i = 0; i < (int)(n); i++)
 #define rep2(i, s, n) for (int i = (s); i < (int)(n); i++)
 #define ALL(x) x.begin(), x.end()
 
-#define endn ('\n')
+template <typename T> bool chmax(T &a, const T &b) {
+  if (a < b) {
+    a = b; // aをbで更新
+    return true;
+  }
+  return false;
+}
+template <typename T> bool chmin(T &a, const T &b) {
+  if (a > b) {
+    a = b; // aをbで更新
+    return true;
+  }
+  return false;
+}
 
 inline std::ostream &operator<<(std::ostream &os, ulll value) {
   std::ostream::sentry s(os);
@@ -1302,8 +1317,8 @@ public:
     auto it = edges[u].find(v);
     if (it == edges[u].end()) {
       edges[u][v] = c;
-    } else if (c < it->second) {
-      it->second = c;
+    } else {
+      chmin(it->second, c);
     }
   }
 
