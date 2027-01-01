@@ -1279,8 +1279,6 @@ public:
 
 template <typename T = int, typename Cost = ll> struct CostedDirectedGraph {
 public:
-  static constexpr Cost INF = numeric_limits<Cost>::max() / 4;
-
   T n; // 頂点の数
   vector<map<T, Cost>> edges;
 
@@ -1314,48 +1312,52 @@ public:
   void erase_edge(const T u, const T v) { edges[u].erase(v); }
 
   /*
-   * pを起点とした非再帰DFS（通った辺の数を記録）
-   * 未到達は -1
+   * pを起点としたすべての頂点に対する最短距離(辺の個数)を求める（非再帰BFS）
+   * 辺のコストは無視。到達不可な点は -1
    */
-  vector<T> dfs(const T p) const {
-    vector<T> depth(n, -1);
-    stack<T> st;
-    depth[p] = 0;
-    st.push(p);
-    while (!st.empty()) {
-      const T v = st.top();
-      st.pop();
-      for (const auto &[to, cost] : edges[v]) {
-        if (depth[to] == -1) {
-          depth[to] = depth[v] + 1;
-          st.push(to);
+  vector<T> bfs(const T p) const {
+    vector<T> vs, next_vs;
+    vs.push_back(p);
+    T k = 0;
+    vector<T> distance(n, -1);
+    distance[p] = 0;
+    while (!vs.empty()) {
+      k++;
+      for (const auto v : vs) {
+        for (const auto &[to, cost] : edges[v]) {
+          if (distance[to] < 0) {
+            next_vs.push_back(to);
+            distance[to] = k;
+          }
         }
       }
+      swap(vs, next_vs);
+      next_vs.clear();
     }
-    return depth;
+    return distance;
   }
 
   /*
-   * p から goal までの経路を1つ探索し path に格納（非再帰DFS）
-   * 到達できたら true、不可なら false（path は空）
+   * p から goal までの最短経路（辺数最小）を path に格納（非再帰BFS）
+   * 辺のコストは無視。到達できたら true、不可なら false（path は空）
    */
-  bool dfs_path(const T p, const T goal, vector<T> &path) const {
+  bool bfs_path(const T p, const T goal, vector<T> &path) const {
     path.clear();
     vector<T> prev(n, -1);
     vector<bool> visited(n, false);
-    stack<T> st;
+    queue<T> q;
     visited[p] = true;
-    st.push(p);
-    while (!st.empty()) {
-      const T v = st.top();
-      st.pop();
+    q.push(p);
+    while (!q.empty()) {
+      const T v = q.front();
+      q.pop();
       if (v == goal)
         break;
       for (const auto &[to, cost] : edges[v]) {
         if (!visited[to]) {
           visited[to] = true;
           prev[to] = v;
-          st.push(to);
+          q.push(to);
         }
       }
     }
@@ -1370,10 +1372,10 @@ public:
 
   /*
    * pを起点としたすべての頂点に対する最短距離を求める（ダイクストラ法）
-   * 到達不可な点は INF
+   * 到達不可な点は -1（辺の重みは 0 以上であること）
    */
   vector<Cost> dijkstra(const T p) const {
-    vector<Cost> dist(n, INF);
+    vector<Cost> dist(n, -1);
     using P = pair<Cost, T>;
     priority_queue<P, vector<P>, greater<P>> pq;
     dist[p] = 0;
@@ -1384,7 +1386,7 @@ public:
       if (dist[v] < d)
         continue;
       for (const auto &[to, cost] : edges[v]) {
-        if (dist[to] > d + cost) {
+        if (dist[to] == -1 || d + cost < dist[to]) {
           dist[to] = d + cost;
           pq.push({dist[to], to});
         }
@@ -1396,11 +1398,10 @@ public:
   /*
    * p から goal までの最短経路を path に格納（ダイクストラ法）
    * 到達できたら true、不可なら false（path は空）
-   * 返り値で距離も欲しい場合は dijkstra_path_with_dist 等に拡張可能
    */
   bool dijkstra_path(const T p, const T goal, vector<T> &path) const {
     path.clear();
-    vector<Cost> dist(n, INF);
+    vector<Cost> dist(n, -1);
     vector<T> prev(n, -1);
     using P = pair<Cost, T>;
     priority_queue<P, vector<P>, greater<P>> pq;
@@ -1414,14 +1415,14 @@ public:
       if (v == goal)
         break;
       for (const auto &[to, cost] : edges[v]) {
-        if (dist[to] > d + cost) {
+        if (dist[to] == -1 || d + cost < dist[to]) {
           dist[to] = d + cost;
           prev[to] = v;
           pq.push({dist[to], to});
         }
       }
     }
-    if (dist[goal] == INF)
+    if (dist[goal] == -1)
       return false;
     for (T cur = goal; cur != -1; cur = prev[cur]) {
       path.push_back(cur);
