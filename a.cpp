@@ -1119,7 +1119,8 @@ template <typename T> vector<T> input_vector(int N) {
 }
 
 // clang-format off
-// g++ a.cpp -std=gnu++23 -Wall -Wextra -I ../lib/ac-library-master -I ../lib/ -D USE_PRECOMPILE -O2
+// g++ a.cpp -std=gnu++23 -Wall -Wextra -I../lib/ac-library-master -I../lib/ -DUSE_PRECOMPILE -O2
+// ftlc a.cpp -Wall -Wno-unused-function -Wextra -D__STRICT_ANSI__ -I../lib/ac-library-master -I../lib/ -I../lib/for_ftlc/
 // clang-format on
 
 using mint = modint998244353;
